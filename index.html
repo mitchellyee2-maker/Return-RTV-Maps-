@@ -104,7 +104,7 @@ function api(path,opt){
 async function fetchAll(table,cols){
   var out=[],from=0,step=1000;
   while(true){
-    var rows=await api(table+'?select='+cols+'&order=num.asc',{headers:{'Range-Unit':'items',Range:from+'-'+(from+step-1)}});
+    var rows=await api(table+'?select='+cols+'&order=num.asc&limit='+step+'&offset='+from);
     rows=rows||[]; out=out.concat(rows);
     if(rows.length<step)break; from+=step;
   }
@@ -172,7 +172,7 @@ async function syncAll(orders){
     if(orders)await syncOrders();
     await syncDone();
     var d=new Date();live('🟢 Dalam talian · dikemas kini '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()));
-  }catch(e){live('⚠️ Tiada sambungan. Menunjukkan data terakhir tersimpan.')}
+  }catch(e){live('⚠️ Tiada sambungan ('+String(e.message).slice(0,90)+'). Menunjukkan data terakhir tersimpan.')}
   busy=false;
 }
 
