@@ -67,47 +67,70 @@ input[type=file]{display:none}
   <div class="live" id="live"></div>
   <div class="card" id="adm" style="margin-top:14px;display:none">
     <b>Kemas kini senarai (Admin)</b>
+    <div class="row" style="margin-top:10px"><input id="pw" type="password" placeholder="Kata laluan admin" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px"></div>
     <div class="tools">
       <label class="btn pri" for="file">📂 Muat naik Excel / CSV</label>
       <input id="file" type="file" accept=".xlsx,.xls,.csv">
-      <button id="demo">Guna data contoh</button>
       <button id="reset">Reset status</button>
     </div>
     <div class="msg" id="msg"></div>
-    <div class="hint">Senarai baharu terus dikongsi kepada semua driver. Lajur dikesan melalui tajuk “Customer Return Order Number”.</div>
+    <div class="hint">Senarai baharu menggantikan senarai lama dan terus dikongsi kepada semua driver. Status “Sudah ambil” kekal untuk nombor yang sama.</div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-var LK='cro-list-v2', DK='cro-done-v2', CH=4000;
-var db=null, canEdit=false, data=[], done={}, filter='all', metaV=0, $=function(i){return document.getElementById(i)};
-function idOf(n){var s=n.replace(/[^A-Za-z0-9_.~:@+-]/g,'_');return s==='.'||s==='..'?'_'+s:s}
+/* ====== SAMBUNGAN SUPABASE (isi dua nilai ini) ====== */
+var SB_URL='https://rztkvbwmxqybcxkkgjte.supabase.co', SB_KEY='sb_publishable_0Q6nkHPkcxC_Rw3TtVKb9g_kPjLVf25';
+/* ==================================================== */
+var LK='cro-orders-v3', DK='cro-done-v3', data=[], done={}, filter='all', $=function(i){return document.getElementById(i)};
 function ls(k,v){try{if(v===undefined){var s=localStorage.getItem(k);return s?JSON.parse(s):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-function say(t){$('msg').textContent=t}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function setData(nums){var seen={};data=[];nums.forEach(function(n){if(!seen[n]){seen[n]=1;data.push({n:n,id:idOf(n)})}});render()}
+function say(t){$('msg').textContent=t}
 function live(t){$('live').textContent=t}
+function p2(v){return('0'+v).slice(-2)}
+var ok=SB_URL.indexOf('__')<0;
+
+function api(path,opt){
+  opt=opt||{};
+  var h={apikey:SB_KEY}; if(SB_KEY.indexOf('sb_')!==0)h.Authorization='Bearer '+SB_KEY;
+  for(var k in (opt.headers||{}))h[k]=opt.headers[k];
+  if(opt.body)h['Content-Type']='application/json';
+  return fetch(SB_URL+'/rest/v1/'+path,{method:opt.method||'GET',headers:h,body:opt.body}).then(function(r){
+    if(!r.ok)return r.text().then(function(t){var e=new Error(t||r.status);e.status=r.status;throw e});
+    return r.status===204?null:r.text().then(function(t){return t?JSON.parse(t):null});
+  });
+}
+async function fetchAll(table,cols){
+  var out=[],from=0,step=1000;
+  while(true){
+    var rows=await api(table+'?select='+cols+'&order=num.asc',{headers:{'Range-Unit':'items',Range:from+'-'+(from+step-1)}});
+    rows=rows||[]; out=out.concat(rows);
+    if(rows.length<step)break; from+=step;
+  }
+  return out;
+}
 
 function render(){
-  var q=$('q').value.replace(/\s/g,''), tot=data.length, dn=data.filter(function(x){return done[x.id]}).length;
+  var q=$('q').value.replace(/\s/g,''), tot=data.length, dn=0;
+  data.forEach(function(n){if(done[n])dn++});
   $('st').textContent=dn+' / '+tot+' sudah diambil';
   var p=tot?Math.round(dn*100/tot):0; $('pc').textContent=p+'%'; $('bar').style.width=p+'%';
   if(!tot){$('list').innerHTML='<div class="empty">Senarai belum tersedia.<br>Admin perlu muat naik fail Excel.</div>';return}
   var rows=[];
-  data.forEach(function(x,i){
-    var d=!!done[x.id];
+  data.forEach(function(n,i){
+    var d=!!done[n];
     if(filter==='todo'&&d)return; if(filter==='done'&&!d)return;
-    if(q&&x.n.indexOf(q)<0)return; rows.push(i);
+    if(q&&n.indexOf(q)<0)return; rows.push(i);
   });
   if(!rows.length){$('list').innerHTML='<div class="empty">Tiada padanan'+(q?' untuk “'+esc(q)+'”':'')+'.</div>';return}
   var h='';
   rows.slice(0,100).forEach(function(i){
-    var x=data[i], d=done[x.id], n=esc(x.n);
-    if(q){var k=x.n.indexOf(q);n=esc(x.n.slice(0,k))+'<mark>'+esc(q)+'</mark>'+esc(x.n.slice(k+q.length))}
-    var t='';
-    if(d&&d.at){var dt=new Date(d.at),p2=function(v){return('0'+v).slice(-2)};t='<small>'+p2(dt.getDate())+'/'+p2(dt.getMonth()+1)+'/'+dt.getFullYear()+' · '+p2(dt.getHours())+':'+p2(dt.getMinutes())+'</small>'}
-    h+='<div class="item'+(d?' done':'')+'" data-i="'+i+'"><b>'+n+'</b><span class="tag">'+(d?'✓ Sudah ambil'+t:'Belum ambil')+'</span></div>';
+    var n=data[i], d=done[n], t=esc(n);
+    if(q){var k=n.indexOf(q);t=esc(n.slice(0,k))+'<mark>'+esc(q)+'</mark>'+esc(n.slice(k+q.length))}
+    var tm='';
+    if(d&&d.at){var dt=new Date(d.at);tm='<small>'+p2(dt.getDate())+'/'+p2(dt.getMonth()+1)+'/'+dt.getFullYear()+' · '+p2(dt.getHours())+':'+p2(dt.getMinutes())+'</small>'}
+    h+='<div class="item'+(d?' done':'')+'" data-i="'+i+'"><b>'+t+'</b><span class="tag">'+(d?'✓ Sudah ambil'+tm:'Belum ambil')+'</span></div>';
   });
   if(rows.length>100)h+='<div class="empty">Menunjukkan 100 daripada '+rows.length+'. Taip lebih digit untuk menapis.</div>';
   $('list').innerHTML=h;
@@ -115,15 +138,16 @@ function render(){
 
 $('list').addEventListener('click',function(e){
   var el=e.target.closest('.item'); if(!el)return;
-  var x=data[+el.getAttribute('data-i')]; if(!x)return;
-  var was=!!done[x.id];
-  if(db){
-    var r=db.doc('done/'+x.id), op=was?r.delete():r.set({at:Date.now()});
-    op.catch(function(er){live('Gagal simpan status ('+(er&&er.code||'ralat')+'). Anda mungkin hanya ada akses lihat.')});
-  }else{
-    if(was)delete done[x.id];else done[x.id]={at:Date.now()};
-    ls(DK,done);render();
-  }
+  var n=data[+el.getAttribute('data-i')]; if(n==null||!ok)return;
+  var was=!!done[n];
+  if(was)delete done[n];else done[n]={at:Date.now()};
+  render();
+  var req=was?api('done?num=eq.'+encodeURIComponent(n),{method:'DELETE'}):api('done',{method:'POST',body:JSON.stringify({num:n}),headers:{Prefer:'return=minimal'}});
+  req.catch(function(er){
+    if(!was&&er.status===409)return;
+    if(was)done[n]={at:Date.now()};else delete done[n];
+    render();live('⚠️ Gagal simpan. Semak sambungan internet.');
+  });
 });
 $('q').addEventListener('input',render);
 $('clr').onclick=function(){$('q').value='';render();$('q').focus()};
@@ -131,19 +155,33 @@ document.querySelectorAll('.tabs button').forEach(function(b){
   b.onclick=function(){filter=b.getAttribute('data-f');document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x===b)});render()}
 });
 
-/* ---------- admin: upload ---------- */
-async function publishList(nums){
-  if(!db){setData(nums);ls(LK,nums);say('Mod setempat: '+nums.length+' nombor dimuatkan.');return}
-  var uniq=[],seen={};nums.forEach(function(n){if(!seen[n]){seen[n]=1;uniq.push(n)}});
-  var oldM=await db.doc('meta/list').get(), oldC=oldM.exists?(oldM.data().chunks||0):0;
-  var c=Math.ceil(uniq.length/CH);
-  for(var i=0;i<c;i++){say('Menyimpan… '+(i+1)+'/'+c);await db.doc('listchunks/c'+i).set({nums:uniq.slice(i*CH,(i+1)*CH)})}
-  await db.doc('meta/list').set({chunks:c,total:uniq.length,v:Date.now()});
-  for(var j=c;j<oldC;j++){await db.doc('listchunks/c'+j).delete()}
-  say('Berjaya: '+uniq.length+' nombor dikongsi kepada semua driver.');
+/* ---------- segerak ---------- */
+var busy=false;
+async function syncDone(){
+  var rows=await fetchAll('done','num,taken_at'), m={};
+  rows.forEach(function(r){m[r.num]={at:new Date(r.taken_at).getTime()}});
+  done=m; ls(DK,m); render();
 }
+async function syncOrders(){
+  var rows=await fetchAll('orders','num'), a=rows.map(function(r){return r.num});
+  data=a; ls(LK,a); render();
+}
+async function syncAll(orders){
+  if(!ok||busy)return; busy=true;
+  try{
+    if(orders)await syncOrders();
+    await syncDone();
+    var d=new Date();live('🟢 Dalam talian · dikemas kini '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()));
+  }catch(e){live('⚠️ Tiada sambungan. Menunjukkan data terakhir tersimpan.')}
+  busy=false;
+}
+
+/* ---------- admin ---------- */
+function rpc(fn,args){return api('rpc/'+fn,{method:'POST',body:JSON.stringify(args)})}
+function pass(){var v=$('pw').value.trim();if(!v){say('Masukkan kata laluan admin.');return null}return v}
 $('file').addEventListener('change',function(ev){
-  var f=ev.target.files[0]; if(!f)return;
+  var f=ev.target.files[0]; ev.target.value=''; if(!f)return;
+  var pw=pass(); if(!pw)return;
   if(typeof XLSX==='undefined'){say('Pustaka Excel gagal dimuatkan. Semak internet.');return}
   var r=new FileReader();
   r.onload=function(){
@@ -164,46 +202,31 @@ $('file').addEventListener('change',function(ev){
       }
     }catch(e){say('Gagal membaca fail. Guna .xlsx, .xls atau .csv.');return}
     if(!nums.length){say('Tiada nombor ditemui dalam fail.');return}
-    publishList(nums).then(function(){if(!found)say($('msg').textContent+' (tajuk tidak dikesan, guna lajur A)')})
-      .catch(function(e){say('Gagal simpan: '+(e&&e.code||'ralat')+'. Pastikan anda Editor.')});
+    say('Menghantar '+nums.length+' nombor…');
+    rpc('replace_orders',{p_pass:pw,p_nums:nums}).then(function(n){
+      say('Berjaya: '+n+' nombor dikongsi kepada semua driver'+(found?'.':' (tajuk tidak dikesan, guna lajur A).'));
+      syncAll(true);
+    }).catch(function(e){say(/Kata laluan/.test(e.message)?'Kata laluan salah.':'Gagal: '+e.message.slice(0,120))});
   };
-  r.readAsArrayBuffer(f); ev.target.value='';
+  r.readAsArrayBuffer(f);
 });
-$('demo').onclick=function(){publishList(['1004519868','1004549525','1004549528','1004554890','1004554920','1004558664','1004564919','1004564923','1004564939','1004564943','1004564945','1004564993']).catch(function(e){say('Gagal: '+(e&&e.code||'ralat'))})};
-$('reset').onclick=async function(){
+$('reset').onclick=function(){
+  var pw=pass(); if(!pw)return;
   if(!confirm('Kosongkan semua status “Sudah ambil” untuk SEMUA driver?'))return;
-  if(!db){done={};ls(DK,done);render();return}
-  var ids=Object.keys(done);
-  for(var i=0;i<ids.length;i++){say('Reset… '+(i+1)+'/'+ids.length);try{await db.doc('done/'+ids[i]).delete()}catch(e){say('Reset terhenti: '+(e&&e.code||'ralat'));return}}
-  say('Status telah direset.');
+  rpc('reset_done',{p_pass:pw}).then(function(){say('Status telah direset.');syncAll(false)})
+    .catch(function(e){say(/Kata laluan/.test(e.message)?'Kata laluan salah.':'Gagal: '+e.message.slice(0,120))});
 };
 
-/* ---------- start ---------- */
-(function boot(){
-  var cached=ls(LK); if(cached&&cached.length){setData(cached)}
-  var d0=ls(DK); if(d0)done=d0; render();
-  if(!window.claude||!claude.use){live('Mod setempat (tidak dalam talian).');$('adm').style.display='block';return}
-  var timer=setTimeout(function(){live('Tidak dapat capai pelayan. Menunjukkan data tersimpan.')},10000);
-  Promise.all([claude.use('db'),claude.use('user')]).then(async function(r){
-    db=r[0]; var user=r[1];
-    if(!db){clearTimeout(timer);live('Mod setempat: sila log masuk untuk data dikongsi.');$('adm').style.display='block';return}
-    try{canEdit=user?!!(await user.canEdit()):false}catch(e){}
-    if(canEdit)$('adm').style.display='block';
-    done={};
-    db.collection('done').onSnapshot(function(s){
-      done={};s.docs.forEach(function(d){done[d.id]=d.data()||{at:0}});render();
-      if(!s.metadata.fromCache){clearTimeout(timer);live('🟢 Dalam talian · status dikongsi kepada semua')}
-    },function(e){clearTimeout(timer);live('Ralat sambungan ('+(e&&e.code||'')+')')});
-    db.doc('meta/list').onSnapshot(async function(m){
-      if(!m.exists){render();return}
-      var md=m.data(), v=md.v||0; if(v===metaV&&data.length)return; metaV=v;
-      try{
-        var all=[];
-        for(var i=0;i<(md.chunks||0);i++){var c=await db.doc('listchunks/c'+i).get();if(c.exists)all=all.concat(c.data().nums||[])}
-        if(all.length){setData(all);ls(LK,all)}
-      }catch(e){live('Gagal muat senarai ('+(e&&e.code||'')+')')}
-    },function(e){live('Ralat senarai ('+(e&&e.code||'')+')')});
-  }).catch(function(){clearTimeout(timer);live('Mod setempat.');$('adm').style.display='block'});
+/* ---------- mula ---------- */
+(function(){
+  if(location.hash==='#admin')$('adm').style.display='block';
+  window.addEventListener('hashchange',function(){$('adm').style.display=location.hash==='#admin'?'block':'none'});
+  var c=ls(LK); if(c)data=c; var d0=ls(DK); if(d0)done=d0; render();
+  if(!ok){live('Belum disambung ke pangkalan data (isi SB_URL dan SB_KEY).');return}
+  syncAll(true);
+  setInterval(function(){if(!document.hidden)syncAll(false)},6000);
+  setInterval(function(){if(!document.hidden)syncAll(true)},90000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)syncAll(true)});
 })();
 </script>
 </body>
