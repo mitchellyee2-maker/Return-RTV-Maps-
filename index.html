@@ -39,6 +39,16 @@ button.pri,label.pri{background:var(--ac);border-color:var(--ac);color:#fff;font
 .msg{font-size:14px;margin-top:8px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 input[type=file]{display:none}
+.item .mn{flex:1;min-width:0}
+.cmt{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.cm{padding:8px 10px;font-size:18px;line-height:1}
+.cm.has{border-color:var(--ac)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);color:var(--tx);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px;max-height:88vh;overflow:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);margin-top:6px}
+.hl>div{padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.hl small{color:var(--mut)}
+.xp{width:100%;margin-bottom:10px;display:none}
 </style>
 </head>
 <body>
@@ -50,7 +60,7 @@ input[type=file]{display:none}
       <input id="q" type="search" inputmode="numeric" placeholder="Taip nombor (cth: 4945)" autocomplete="off">
       <button id="clr" aria-label="Kosongkan">✕</button>
     </div>
-    <div class="hint">Taip sebahagian nombor sahaja (cth. 4 atau 5 digit terakhir). Tekan baris untuk tanda “Sudah ambil”.</div>
+    <div class="hint">Taip sebahagian nombor sahaja (cth. 4 atau 5 digit terakhir). Tekan baris untuk tanda “Sudah ambil”. Tekan 💬 untuk komen dan sejarah.</div>
   </div>
 
   <div class="stats"><span id="st">0 / 0 sudah diambil</span><span id="pc">0%</span></div>
@@ -62,6 +72,7 @@ input[type=file]{display:none}
     <button data-f="done">Sudah ambil</button>
   </div>
 
+  <button id="xp" class="xp pri">⬇ Muat turun Excel (Sudah ambil)</button>
   <div id="list"></div>
 
   <div class="live" id="live"></div>
@@ -74,22 +85,33 @@ input[type=file]{display:none}
       <button id="reset">Reset status</button>
     </div>
     <div class="msg" id="msg"></div>
+    <div class="tools"><button id="hbtn">Lihat sejarah semua</button></div>
+    <div class="hl" id="hist"></div>
     <div class="hint">Senarai baharu menggantikan senarai lama dan terus dikongsi kepada semua driver. Status “Sudah ambil” kekal untuk nombor yang sama.</div>
   </div>
 </div>
 
+<div id="dlg" class="ov" style="display:none"><div class="sheet">
+  <div class="row" style="justify-content:space-between"><b id="dn" style="font-size:20px"></b><button id="dx" aria-label="Tutup">✕</button></div>
+  <div id="ds" class="hint"></div>
+  <div class="hint" style="margin-top:12px">Komen</div>
+  <textarea id="dc" rows="3" maxlength="300" placeholder="Contoh: pelanggan tiada di rumah, ambil esok"></textarea>
+  <div class="tools"><button class="pri" id="dsave">Simpan komen</button><button id="ddel" style="display:none;color:var(--warn)">Padam nombor ini</button></div>
+  <div class="msg" id="dmsg"></div>
+  <div style="margin-top:14px"><b>Sejarah</b></div>
+  <div class="hl" id="dh"></div>
+</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-/* ====== SAMBUNGAN SUPABASE (isi dua nilai ini) ====== */
 var SB_URL='https://rztkvbwmxqybcxkkgjte.supabase.co', SB_KEY='sb_publishable_0Q6nkHPkcxC_Rw3TtVKb9g_kPjLVf25';
-/* ==================================================== */
-var LK='cro-orders-v3', DK='cro-done-v3', data=[], done={}, filter='all', $=function(i){return document.getElementById(i)};
+var LK='cro-orders-v3', DK='cro-done-v3', NK='cro-notes-v3', data=[], done={}, notes={}, filter='all', cur=null, $=function(i){return document.getElementById(i)};
 function ls(k,v){try{if(v===undefined){var s=localStorage.getItem(k);return s?JSON.parse(s):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function say(t){$('msg').textContent=t}
 function live(t){$('live').textContent=t}
 function p2(v){return('0'+v).slice(-2)}
-var ok=SB_URL.indexOf('__')<0;
+function fmt(ms){var d=new Date(ms);return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' · '+p2(d.getHours())+':'+p2(d.getMinutes())}
+var ok=true;
 
 function api(path,opt){
   opt=opt||{};
@@ -110,12 +132,15 @@ async function fetchAll(table,cols){
   }
   return out;
 }
+function rpc(fn,args){return api('rpc/'+fn,{method:'POST',body:JSON.stringify(args)})}
+function errTxt(e){return /Kata laluan/.test(e.message)?'Kata laluan salah.':'Gagal: '+String(e.message).slice(0,120)}
 
 function render(){
   var q=$('q').value.replace(/\s/g,''), tot=data.length, dn=0;
   data.forEach(function(n){if(done[n])dn++});
   $('st').textContent=dn+' / '+tot+' sudah diambil';
   var p=tot?Math.round(dn*100/tot):0; $('pc').textContent=p+'%'; $('bar').style.width=p+'%';
+  $('xp').style.display=filter==='done'?'block':'none';
   if(!tot){$('list').innerHTML='<div class="empty">Senarai belum tersedia.<br>Admin perlu muat naik fail Excel.</div>';return}
   var rows=[];
   data.forEach(function(n,i){
@@ -126,11 +151,10 @@ function render(){
   if(!rows.length){$('list').innerHTML='<div class="empty">Tiada padanan'+(q?' untuk “'+esc(q)+'”':'')+'.</div>';return}
   var h='';
   rows.slice(0,100).forEach(function(i){
-    var n=data[i], d=done[n], t=esc(n);
+    var n=data[i], d=done[n], t=esc(n), c=notes[n];
     if(q){var k=n.indexOf(q);t=esc(n.slice(0,k))+'<mark>'+esc(q)+'</mark>'+esc(n.slice(k+q.length))}
-    var tm='';
-    if(d&&d.at){var dt=new Date(d.at);tm='<small>'+p2(dt.getDate())+'/'+p2(dt.getMonth()+1)+'/'+dt.getFullYear()+' · '+p2(dt.getHours())+':'+p2(dt.getMinutes())+'</small>'}
-    h+='<div class="item'+(d?' done':'')+'" data-i="'+i+'"><b>'+t+'</b><span class="tag">'+(d?'✓ Sudah ambil'+tm:'Belum ambil')+'</span></div>';
+    var tm=d&&d.at?'<small>'+fmt(d.at)+'</small>':'';
+    h+='<div class="item'+(d?' done':'')+'" data-i="'+i+'"><div class="mn"><b>'+t+'</b>'+(c?'<div class="cmt">'+esc(c)+'</div>':'')+'</div><span class="tag">'+(d?'✓ Sudah ambil'+tm:'Belum ambil')+'</span><button class="cm'+(c?' has':'')+'" aria-label="Komen dan sejarah">💬</button></div>';
   });
   if(rows.length>100)h+='<div class="empty">Menunjukkan 100 daripada '+rows.length+'. Taip lebih digit untuk menapis.</div>';
   $('list').innerHTML=h;
@@ -138,7 +162,8 @@ function render(){
 
 $('list').addEventListener('click',function(e){
   var el=e.target.closest('.item'); if(!el)return;
-  var n=data[+el.getAttribute('data-i')]; if(n==null||!ok)return;
+  var n=data[+el.getAttribute('data-i')]; if(n==null)return;
+  if(e.target.closest('.cm')){openDlg(n);return}
   var was=!!done[n];
   if(was)delete done[n];else done[n]={at:Date.now()};
   render();
@@ -155,19 +180,97 @@ document.querySelectorAll('.tabs button').forEach(function(b){
   b.onclick=function(){filter=b.getAttribute('data-f');document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x===b)});render()}
 });
 
+/* ---------- eksport Excel ---------- */
+$('xp').onclick=function(){
+  if(typeof XLSX==='undefined'){live('⚠️ Pustaka Excel gagal dimuatkan.');return}
+  var list=[];
+  data.forEach(function(n){var d=done[n];if(d)list.push({n:n,at:d.at||0})});
+  if(!list.length){live('Tiada nombor “Sudah ambil” untuk dieksport.');return}
+  list.sort(function(a,b){return a.at-b.at});
+  var rows=[['No','Customer Return Order Number','Tarikh ambil','Masa ambil','Komen']];
+  list.forEach(function(x,i){
+    var d=new Date(x.at);
+    rows.push([i+1,x.n,p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear(),p2(d.getHours())+':'+p2(d.getMinutes()),notes[x.n]||'']);
+  });
+  var ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:6},{wch:30},{wch:14},{wch:12},{wch:45}];
+  var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sudah ambil');
+  var t=new Date();
+  XLSX.writeFile(wb,'Return-Sudah-Ambil-'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+'.xlsx');
+};
+
+/* ---------- komen, sejarah, padam ---------- */
+function hl(r,withNum){
+  var a=r.action, t;
+  if(a==='ambil')t='Ditanda sudah ambil';
+  else if(a==='batal')t='Dibatalkan (belum ambil)';
+  else if(a==='komen')t=r.detail?'Komen: '+esc(r.detail):'Komen dipadam';
+  else if(a==='padam')t='Dipadam oleh admin';
+  else if(a==='muat naik')t='Senarai dimuat naik ('+esc(r.detail||'')+')';
+  else if(a==='reset')t='Status semua direset';
+  else t=esc(a);
+  return '<small>'+fmt(new Date(r.at).getTime())+'</small><br>'+(withNum&&r.num?'<b>'+esc(r.num)+'</b> · ':'')+t;
+}
+function loadHist(n){
+  api('history?select=num,action,detail,at&num=eq.'+encodeURIComponent(n)+'&order=at.desc&limit=50').then(function(rows){
+    if(cur!==n)return;
+    $('dh').innerHTML=rows&&rows.length?rows.map(function(r){return '<div>'+hl(r,false)+'</div>'}).join(''):'<div><small>Tiada sejarah lagi.</small></div>';
+  }).catch(function(){$('dh').innerHTML='<div><small>Gagal memuatkan sejarah.</small></div>'});
+}
+function openDlg(n){
+  cur=n; $('dn').textContent=n;
+  var d=done[n]; $('ds').textContent=d?'✓ Sudah ambil · '+fmt(d.at):'Belum ambil';
+  $('dc').value=notes[n]||''; $('dmsg').textContent='';
+  $('ddel').style.display=location.hash==='#admin'?'inline-block':'none';
+  $('dh').innerHTML='<div><small>Memuatkan…</small></div>';
+  $('dlg').style.display='flex'; loadHist(n);
+}
+function closeDlg(){cur=null;$('dlg').style.display='none'}
+$('dx').onclick=closeDlg;
+$('dlg').addEventListener('click',function(e){if(e.target===$('dlg'))closeDlg()});
+$('dsave').onclick=function(){
+  var n=cur,c=$('dc').value.trim(); if(n==null)return;
+  if(c===(notes[n]||'')){$('dmsg').textContent='Tiada perubahan.';return}
+  $('dmsg').textContent='Menyimpan…';
+  api('notes',{method:'POST',body:JSON.stringify({num:n,comment:c,updated_at:new Date().toISOString()}),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}}).then(function(){
+    if(c)notes[n]=c;else delete notes[n];
+    ls(NK,notes);render();$('dmsg').textContent='Komen disimpan.';loadHist(n);
+  }).catch(function(e){$('dmsg').textContent=errTxt(e)});
+};
+$('ddel').onclick=function(){
+  var n=cur; if(n==null)return;
+  if(!confirm('Padam nombor '+n+' daripada senarai untuk SEMUA driver?'))return;
+  var pw=$('pw').value.trim()||prompt('Kata laluan admin:'); if(!pw)return;
+  $('dmsg').textContent='Memadam…';
+  rpc('delete_order',{p_pass:pw,p_num:n}).then(function(){
+    data=data.filter(function(x){return x!==n});delete done[n];delete notes[n];
+    ls(LK,data);ls(DK,done);ls(NK,notes);closeDlg();render();say('Nombor '+n+' telah dipadam.');
+  }).catch(function(e){$('dmsg').textContent=errTxt(e)});
+};
+$('hbtn').onclick=function(){
+  var h=$('hist');
+  if(h.getAttribute('data-open')==='1'){h.innerHTML='';h.setAttribute('data-open','0');$('hbtn').textContent='Lihat sejarah semua';return}
+  h.setAttribute('data-open','1');$('hbtn').textContent='Tutup sejarah';h.innerHTML='<div><small>Memuatkan…</small></div>';
+  api('history?select=num,action,detail,at&order=at.desc&limit=100').then(function(rows){
+    h.innerHTML=rows&&rows.length?rows.map(function(r){return '<div>'+hl(r,true)+'</div>'}).join(''):'<div><small>Tiada sejarah lagi.</small></div>';
+  }).catch(function(e){h.innerHTML='<div><small>'+esc(errTxt(e))+'</small></div>'});
+};
+
 /* ---------- segerak ---------- */
 var busy=false;
 async function syncDone(){
-  var rows=await fetchAll('done','num,taken_at'), m={};
-  rows.forEach(function(r){m[r.num]={at:new Date(r.taken_at).getTime()}});
-  done=m; ls(DK,m); render();
+  var r=await Promise.all([fetchAll('done','num,taken_at'),fetchAll('notes','num,comment')]);
+  var m={},nt={};
+  r[0].forEach(function(x){m[x.num]={at:new Date(x.taken_at).getTime()}});
+  r[1].forEach(function(x){if(x.comment)nt[x.num]=x.comment});
+  done=m;notes=nt;ls(DK,m);ls(NK,nt);render();
 }
 async function syncOrders(){
   var rows=await fetchAll('orders','num'), a=rows.map(function(r){return r.num});
   data=a; ls(LK,a); render();
 }
 async function syncAll(orders){
-  if(!ok||busy)return; busy=true;
+  if(busy)return; busy=true;
   try{
     if(orders)await syncOrders();
     await syncDone();
@@ -176,8 +279,7 @@ async function syncAll(orders){
   busy=false;
 }
 
-/* ---------- admin ---------- */
-function rpc(fn,args){return api('rpc/'+fn,{method:'POST',body:JSON.stringify(args)})}
+/* ---------- admin: muat naik ---------- */
 function pass(){var v=$('pw').value.trim();if(!v){say('Masukkan kata laluan admin.');return null}return v}
 $('file').addEventListener('change',function(ev){
   var f=ev.target.files[0]; ev.target.value=''; if(!f)return;
@@ -204,25 +306,23 @@ $('file').addEventListener('change',function(ev){
     if(!nums.length){say('Tiada nombor ditemui dalam fail.');return}
     say('Menghantar '+nums.length+' nombor…');
     rpc('replace_orders',{p_pass:pw,p_nums:nums}).then(function(n){
-      say('Berjaya: '+n+' nombor dikongsi kepada semua driver'+(found?'.':' (tajuk tidak dikesan, guna lajur A).'));
+      say('Berjaya: '+n+' nombor dalam senarai'+(found?'.':' (tajuk tidak dikesan, guna lajur A).'));
       syncAll(true);
-    }).catch(function(e){say(/Kata laluan/.test(e.message)?'Kata laluan salah.':'Gagal: '+e.message.slice(0,120))});
+    }).catch(function(e){say(errTxt(e))});
   };
   r.readAsArrayBuffer(f);
 });
 $('reset').onclick=function(){
   var pw=pass(); if(!pw)return;
   if(!confirm('Kosongkan semua status “Sudah ambil” untuk SEMUA driver?'))return;
-  rpc('reset_done',{p_pass:pw}).then(function(){say('Status telah direset.');syncAll(false)})
-    .catch(function(e){say(/Kata laluan/.test(e.message)?'Kata laluan salah.':'Gagal: '+e.message.slice(0,120))});
+  rpc('reset_done',{p_pass:pw}).then(function(){say('Status telah direset.');syncAll(false)}).catch(function(e){say(errTxt(e))});
 };
 
 /* ---------- mula ---------- */
 (function(){
   if(location.hash==='#admin')$('adm').style.display='block';
   window.addEventListener('hashchange',function(){$('adm').style.display=location.hash==='#admin'?'block':'none'});
-  var c=ls(LK); if(c)data=c; var d0=ls(DK); if(d0)done=d0; render();
-  if(!ok){live('Belum disambung ke pangkalan data (isi SB_URL dan SB_KEY).');return}
+  var c=ls(LK); if(c)data=c; var d0=ls(DK); if(d0)done=d0; var n0=ls(NK); if(n0)notes=n0; render();
   syncAll(true);
   setInterval(function(){if(!document.hidden)syncAll(false)},6000);
   setInterval(function(){if(!document.hidden)syncAll(true)},90000);
