@@ -49,56 +49,68 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;
 .hl>div{padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}
 .hl small{color:var(--mut)}
 .xp{width:100%;margin-bottom:10px;display:none}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.hdr h1{margin:4px 0}
+.hdr select{font:inherit;font-size:15px;padding:6px 8px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.dt{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>📦 Semak Return Order</h1>
+  <div class="hdr"><h1 data-i="title"></h1><select id="lang" aria-label="Language"><option value="ms">Bahasa Melayu</option><option value="en">English</option><option value="zh">中文</option></select></div>
 
   <div class="card">
     <div class="row">
-      <input id="q" type="search" inputmode="numeric" placeholder="Taip nombor (cth: 4945)" autocomplete="off">
-      <button id="clr" aria-label="Kosongkan">✕</button>
+      <input id="q" type="search" inputmode="numeric" data-ip="ph_q" autocomplete="off">
+      <button id="clr" data-ia="clear">✕</button>
     </div>
-    <div class="hint">Taip sebahagian nombor sahaja (cth. 4 atau 5 digit terakhir). Tekan baris untuk tanda “Sudah ambil”. Tekan 💬 untuk komen dan sejarah.</div>
+    <div class="hint" data-i="hint_main"></div>
   </div>
 
   <div class="stats"><span id="st">0 / 0 sudah diambil</span><span id="pc">0%</span></div>
   <div class="bar"><i id="bar"></i></div>
 
   <div class="tabs">
-    <button data-f="all" class="on">Semua</button>
-    <button data-f="todo">Belum ambil</button>
-    <button data-f="done">Sudah ambil</button>
+    <button data-f="all" class="on" data-i="t_all"></button>
+    <button data-f="todo" data-i="t_todo"></button>
+    <button data-f="done" data-i="t_done"></button>
   </div>
 
-  <button id="xp" class="xp pri">⬇ Muat turun Excel (Sudah ambil)</button>
+  <div id="dfw" class="card" style="display:none;margin-bottom:10px">
+    <div class="row">
+      <div style="flex:1"><div class="hint" style="margin:0 0 4px" data-i="from"></div><input id="d1" type="date" class="dt"></div>
+      <div style="flex:1"><div class="hint" style="margin:0 0 4px" data-i="to"></div><input id="d2" type="date" class="dt"></div>
+    </div>
+    <div class="tools"><button id="dtoday" data-i="today"></button><button id="dyest" data-i="yest"></button><button id="dall" data-i="all_dates"></button></div>
+    <div class="hint" id="dinfo"></div>
+  </div>
+  <button id="xp" class="xp pri" data-i="export_btn"></button>
   <div id="list"></div>
 
   <div class="live" id="live"></div>
   <div class="card" id="adm" style="margin-top:14px;display:none">
-    <b>Kemas kini senarai (Admin)</b>
-    <div class="row" style="margin-top:10px"><input id="pw" type="password" placeholder="Kata laluan admin" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px"></div>
+    <b data-i="adm_title"></b>
+    <div class="row" style="margin-top:10px"><input id="pw" type="password" data-ip="ph_pw" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px"></div>
     <div class="tools">
-      <label class="btn pri" for="file">📂 Muat naik Excel / CSV</label>
+      <label class="btn pri" for="file" data-i="upload"></label>
       <input id="file" type="file" accept=".xlsx,.xls,.csv">
-      <button id="reset">Reset status</button>
+      <button id="reset" data-i="reset"></button>
     </div>
     <div class="msg" id="msg"></div>
-    <div class="tools"><button id="hbtn">Lihat sejarah semua</button></div>
+    <div class="tools"><button id="hbtn"></button></div>
     <div class="hl" id="hist"></div>
-    <div class="hint">Senarai baharu menggantikan senarai lama dan terus dikongsi kepada semua driver. Status “Sudah ambil” kekal untuk nombor yang sama.</div>
+    <div class="hint" data-i="adm_hint"></div>
   </div>
 </div>
 
 <div id="dlg" class="ov" style="display:none"><div class="sheet">
-  <div class="row" style="justify-content:space-between"><b id="dn" style="font-size:20px"></b><button id="dx" aria-label="Tutup">✕</button></div>
+  <div class="row" style="justify-content:space-between"><b id="dn" style="font-size:20px"></b><button id="dx" data-ia="close">✕</button></div>
   <div id="ds" class="hint"></div>
-  <div class="hint" style="margin-top:12px">Komen</div>
-  <textarea id="dc" rows="3" maxlength="300" placeholder="Contoh: pelanggan tiada di rumah, ambil esok"></textarea>
-  <div class="tools"><button class="pri" id="dsave">Simpan komen</button><button id="ddel" style="display:none;color:var(--warn)">Padam nombor ini</button></div>
+  <div class="hint" style="margin-top:12px" data-i="comment"></div>
+  <textarea id="dc" rows="3" maxlength="300" data-ip="ph_comment"></textarea>
+  <div class="tools"><button class="pri" id="dsave" data-i="save_comment"></button><button id="ddel" style="display:none;color:var(--warn)" data-i="del_num"></button></div>
   <div class="msg" id="dmsg"></div>
-  <div style="margin-top:14px"><b>Sejarah</b></div>
+  <div style="margin-top:14px"><b data-i="history"></b></div>
   <div class="hl" id="dh"></div>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -112,7 +124,104 @@ function live(t){$('live').textContent=t}
 function p2(v){return('0'+v).slice(-2)}
 function fmt(ms){var d=new Date(ms);return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' · '+p2(d.getHours())+':'+p2(d.getMinutes())}
 var ok=true;
+function dkey(ms){var d=new Date(ms);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function inRange(n){
+  var d=done[n]; if(!d)return false;
+  var k=dkey(d.at), a=$('d1').value, b=$('d2').value;
+  if(a&&k<a)return false; if(b&&k>b)return false; return true;
+}
+function setRange(a,b){$('d1').value=a;$('d2').value=b;render()}
 
+
+var LANGS={
+ms:{doc_title:'Semak Return Order',title:'📦 Semak Return Order',ph_q:'Taip nombor (cth: 4945)',clear:'Kosongkan',
+hint_main:'Taip sebahagian nombor sahaja (cth. 4 atau 5 digit terakhir). Tekan baris untuk tanda “Sudah ambil”. Tekan 💬 untuk komen dan sejarah.',
+count:'{0} / {1} sudah diambil',t_all:'Semua',t_todo:'Belum ambil',t_done:'Sudah ambil',from:'Dari tarikh',to:'Hingga tarikh',
+today:'Hari ini',yest:'Semalam',all_dates:'Semua tarikh',export_btn:'⬇ Muat turun Excel (Sudah ambil)',
+adm_title:'Kemas kini senarai (Admin)',ph_pw:'Kata laluan admin',upload:'📂 Muat naik Excel / CSV',reset:'Reset status',
+adm_hint:'Senarai baharu menggantikan senarai lama dan terus dikongsi kepada semua driver. Status “Sudah ambil” kekal untuk nombor yang sama.',
+close:'Tutup',comment:'Komen',ph_comment:'Contoh: pelanggan tiada di rumah, ambil esok',save_comment:'Simpan komen',del_num:'Padam nombor ini',history:'Sejarah',
+no_list:'Senarai belum tersedia.<br>Admin perlu muat naik fail Excel.',no_match:'Tiada padanan.',no_match_q:'Tiada padanan untuk “{0}”.',
+showing100:'Menunjukkan 100 daripada {0}. Taip lebih digit untuk menapis.',taken:'✓ Sudah ambil',not_taken:'Belum ambil',cm_aria:'Komen dan sejarah',
+err_save:'⚠️ Gagal simpan. Semak sambungan internet.',online:'🟢 Dalam talian · dikemas kini {0}',noconn:'⚠️ Tiada sambungan ({0}). Menunjukkan data terakhir tersimpan.',
+xp_nolib:'⚠️ Pustaka Excel gagal dimuatkan.',xp_none:'Tiada nombor “Sudah ambil” untuk dieksport.',
+dinfo_range:'{0} nombor dalam tarikh dipilih. Muat turun Excel mengikut tapisan ini.',dinfo_all:'{0} nombor (semua tarikh). Muat turun Excel mengikut tapisan ini.',
+x_h:'No|Customer Return Order Number|Tarikh ambil|Masa ambil|Komen',x_sheet:'Sudah ambil',
+h_taken:'Ditanda sudah ambil',h_untaken:'Dibatalkan (belum ambil)',h_comment:'Komen: ',h_comment_del:'Komen dipadam',h_deleted:'Dipadam oleh admin',
+h_upload:'Senarai dimuat naik ({0})',n_numbers:'{0} nombor',h_reset:'Status semua direset',
+loading:'Memuatkan…',no_hist:'Tiada sejarah lagi.',hist_fail:'Gagal memuatkan sejarah.',ds_taken:'✓ Sudah ambil · {0}',
+no_change:'Tiada perubahan.',saving:'Menyimpan…',saved:'Komen disimpan.',deleting:'Memadam…',
+confirm_del:'Padam nombor {0} daripada senarai untuk SEMUA driver?',prompt_pw:'Kata laluan admin:',deleted:'Nombor {0} telah dipadam.',
+hist_all:'Lihat sejarah semua',hist_close:'Tutup sejarah',enter_pw:'Masukkan kata laluan admin.',
+read_fail:'Gagal membaca fail. Guna .xlsx, .xls atau .csv.',no_nums:'Tiada nombor ditemui dalam fail.',sending:'Menghantar {0} nombor…',
+ok_upload:'Berjaya: {0} nombor dalam senarai',no_header:' (tajuk tidak dikesan, guna lajur A)',dot:'.',
+confirm_reset:'Kosongkan semua status “Sudah ambil” untuk SEMUA driver?',reset_ok:'Status telah direset.',
+bad_pw:'Kata laluan salah.',fail:'Gagal: {0}',xlsx_nolib:'Pustaka Excel gagal dimuatkan. Semak internet.'},
+en:{doc_title:'Return Order Check',title:'📦 Return Order Check',ph_q:'Type a number (e.g. 4945)',clear:'Clear',
+hint_main:'Type part of the number only (e.g. the last 4 or 5 digits). Tap a row to mark it “Collected”. Tap 💬 for comments and history.',
+count:'{0} / {1} collected',t_all:'All',t_todo:'Not collected',t_done:'Collected',from:'From date',to:'To date',
+today:'Today',yest:'Yesterday',all_dates:'All dates',export_btn:'⬇ Download Excel (Collected)',
+adm_title:'Update list (Admin)',ph_pw:'Admin password',upload:'📂 Upload Excel / CSV',reset:'Reset status',
+adm_hint:'The new list replaces the old one and is shared with all drivers immediately. “Collected” status is kept for the same numbers.',
+close:'Close',comment:'Comment',ph_comment:'e.g. customer not home, collect tomorrow',save_comment:'Save comment',del_num:'Delete this number',history:'History',
+no_list:'The list is not available yet.<br>Admin needs to upload the Excel file.',no_match:'No match.',no_match_q:'No match for “{0}”.',
+showing100:'Showing 100 of {0}. Type more digits to narrow down.',taken:'✓ Collected',not_taken:'Not collected',cm_aria:'Comments and history',
+err_save:'⚠️ Could not save. Check your internet connection.',online:'🟢 Online · updated {0}',noconn:'⚠️ No connection ({0}). Showing last saved data.',
+xp_nolib:'⚠️ Excel library failed to load.',xp_none:'No “Collected” numbers to export.',
+dinfo_range:'{0} numbers in the selected dates. The Excel download follows this filter.',dinfo_all:'{0} numbers (all dates). The Excel download follows this filter.',
+x_h:'No|Customer Return Order Number|Date collected|Time collected|Comment',x_sheet:'Collected',
+h_taken:'Marked as collected',h_untaken:'Cancelled (not collected)',h_comment:'Comment: ',h_comment_del:'Comment removed',h_deleted:'Deleted by admin',
+h_upload:'List uploaded ({0})',n_numbers:'{0} numbers',h_reset:'All statuses reset',
+loading:'Loading…',no_hist:'No history yet.',hist_fail:'Could not load history.',ds_taken:'✓ Collected · {0}',
+no_change:'No changes.',saving:'Saving…',saved:'Comment saved.',deleting:'Deleting…',
+confirm_del:'Delete number {0} from the list for ALL drivers?',prompt_pw:'Admin password:',deleted:'Number {0} has been deleted.',
+hist_all:'View all history',hist_close:'Close history',enter_pw:'Enter the admin password.',
+read_fail:'Could not read the file. Use .xlsx, .xls or .csv.',no_nums:'No numbers found in the file.',sending:'Sending {0} numbers…',
+ok_upload:'Success: {0} numbers in the list',no_header:' (header not found, using column A)',dot:'.',
+confirm_reset:'Clear all “Collected” statuses for ALL drivers?',reset_ok:'Statuses have been reset.',
+bad_pw:'Wrong password.',fail:'Failed: {0}',xlsx_nolib:'Excel library failed to load. Check your internet.'},
+zh:{doc_title:'退货单查询',title:'📦 退货单查询',ph_q:'输入编号（例如 4945）',clear:'清除',
+hint_main:'只需输入编号的一部分（例如最后 4 或 5 位）。点击该行标记为“已取件”。点击 💬 查看备注和记录。',
+count:'已取件 {0} / {1}',t_all:'全部',t_todo:'未取件',t_done:'已取件',from:'起始日期',to:'截止日期',
+today:'今天',yest:'昨天',all_dates:'所有日期',export_btn:'⬇ 下载 Excel（已取件）',
+adm_title:'更新列表（管理员）',ph_pw:'管理员密码',upload:'📂 上传 Excel / CSV',reset:'重置状态',
+adm_hint:'新列表将替换旧列表，并立即与所有司机共享。相同编号的“已取件”状态会保留。',
+close:'关闭',comment:'备注',ph_comment:'例如：客户不在家，明天再取',save_comment:'保存备注',del_num:'删除此编号',history:'记录',
+no_list:'列表尚未提供。<br>管理员需要上传 Excel 文件。',no_match:'没有匹配项。',no_match_q:'没有找到“{0}”。',
+showing100:'显示 {0} 条中的 100 条。输入更多数字以缩小范围。',taken:'✓ 已取件',not_taken:'未取件',cm_aria:'备注和记录',
+err_save:'⚠️ 保存失败。请检查网络连接。',online:'🟢 在线 · 更新于 {0}',noconn:'⚠️ 无法连接（{0}）。显示上次保存的数据。',
+xp_nolib:'⚠️ Excel 组件加载失败。',xp_none:'没有可导出的“已取件”编号。',
+dinfo_range:'所选日期内共 {0} 个编号。下载的 Excel 将按此筛选。',dinfo_all:'共 {0} 个编号（所有日期）。下载的 Excel 将按此筛选。',
+x_h:'序号|Customer Return Order Number|取件日期|取件时间|备注',x_sheet:'已取件',
+h_taken:'已标记为已取件',h_untaken:'已取消（未取件）',h_comment:'备注：',h_comment_del:'备注已删除',h_deleted:'管理员已删除',
+h_upload:'已上传列表（{0}）',n_numbers:'{0} 个编号',h_reset:'所有状态已重置',
+loading:'加载中…',no_hist:'暂无记录。',hist_fail:'记录加载失败。',ds_taken:'✓ 已取件 · {0}',
+no_change:'没有更改。',saving:'保存中…',saved:'备注已保存。',deleting:'删除中…',
+confirm_del:'确定要从所有司机的列表中删除编号 {0} 吗？',prompt_pw:'管理员密码：',deleted:'编号 {0} 已删除。',
+hist_all:'查看全部记录',hist_close:'关闭记录',enter_pw:'请输入管理员密码。',
+read_fail:'无法读取文件。请使用 .xlsx、.xls 或 .csv。',no_nums:'文件中没有找到编号。',sending:'正在发送 {0} 个编号…',
+ok_upload:'成功：列表中共 {0} 个编号',no_header:'（未找到标题，使用 A 列）',dot:'。',
+confirm_reset:'确定要清除所有司机的“已取件”状态吗？',reset_ok:'状态已重置。',
+bad_pw:'密码错误。',fail:'失败：{0}',xlsx_nolib:'Excel 组件加载失败，请检查网络。'}
+};
+var lang=ls('cro-lang')||'ms'; if(!LANGS[lang])lang='ms';
+var lastLive=null;
+function t(k){
+  var s=(LANGS[lang]&&LANGS[lang][k]!=null)?LANGS[lang][k]:(LANGS.ms[k]!=null?LANGS.ms[k]:k);
+  for(var i=1;i<arguments.length;i++)s=s.replace('{'+(i-1)+'}',arguments[i]);
+  return s;
+}
+function liveT(){lastLive=[].slice.call(arguments);live(t.apply(null,lastLive))}
+function applyLang(){
+  document.documentElement.lang=lang; document.title=t('doc_title');
+  document.querySelectorAll('[data-i]').forEach(function(el){el.textContent=t(el.getAttribute('data-i'))});
+  document.querySelectorAll('[data-ip]').forEach(function(el){el.placeholder=t(el.getAttribute('data-ip'))});
+  document.querySelectorAll('[data-ia]').forEach(function(el){el.setAttribute('aria-label',t(el.getAttribute('data-ia')))});
+  $('hbtn').textContent=t($('hist').getAttribute('data-open')==='1'?'hist_close':'hist_all');
+  if(lastLive)live(t.apply(null,lastLive));
+  render();
+  if($('hist').getAttribute('data-open')==='1')loadAllHist();
+}
 function api(path,opt){
   opt=opt||{};
   var h={apikey:SB_KEY}; if(SB_KEY.indexOf('sb_')!==0)h.Authorization='Bearer '+SB_KEY;
@@ -133,30 +242,36 @@ async function fetchAll(table,cols){
   return out;
 }
 function rpc(fn,args){return api('rpc/'+fn,{method:'POST',body:JSON.stringify(args)})}
-function errTxt(e){return /Kata laluan/.test(e.message)?'Kata laluan salah.':'Gagal: '+String(e.message).slice(0,120)}
+function errTxt(e){return /Kata laluan/.test(e.message)?t('bad_pw'):t('fail',String(e.message).slice(0,120))}
 
 function render(){
   var q=$('q').value.replace(/\s/g,''), tot=data.length, dn=0;
   data.forEach(function(n){if(done[n])dn++});
-  $('st').textContent=dn+' / '+tot+' sudah diambil';
+  $('st').textContent=t('count',dn,tot);
   var p=tot?Math.round(dn*100/tot):0; $('pc').textContent=p+'%'; $('bar').style.width=p+'%';
   $('xp').style.display=filter==='done'?'block':'none';
-  if(!tot){$('list').innerHTML='<div class="empty">Senarai belum tersedia.<br>Admin perlu muat naik fail Excel.</div>';return}
+  $('dfw').style.display=filter==='done'?'block':'none';
+  if(filter==='done'){
+    var cnt=0;data.forEach(function(n){if(inRange(n))cnt++});
+    var rg=$('d1').value||$('d2').value;
+    $('dinfo').textContent=t(rg?'dinfo_range':'dinfo_all',cnt);
+  }
+  if(!tot){$('list').innerHTML='<div class="empty">'+t('no_list')+'</div>';return}
   var rows=[];
   data.forEach(function(n,i){
     var d=!!done[n];
-    if(filter==='todo'&&d)return; if(filter==='done'&&!d)return;
+    if(filter==='todo'&&d)return; if(filter==='done'&&(!d||!inRange(n)))return;
     if(q&&n.indexOf(q)<0)return; rows.push(i);
   });
-  if(!rows.length){$('list').innerHTML='<div class="empty">Tiada padanan'+(q?' untuk “'+esc(q)+'”':'')+'.</div>';return}
+  if(!rows.length){$('list').innerHTML='<div class="empty">'+(q?t('no_match_q',esc(q)):t('no_match'))+'</div>';return}
   var h='';
   rows.slice(0,100).forEach(function(i){
     var n=data[i], d=done[n], t=esc(n), c=notes[n];
     if(q){var k=n.indexOf(q);t=esc(n.slice(0,k))+'<mark>'+esc(q)+'</mark>'+esc(n.slice(k+q.length))}
     var tm=d&&d.at?'<small>'+fmt(d.at)+'</small>':'';
-    h+='<div class="item'+(d?' done':'')+'" data-i="'+i+'"><div class="mn"><b>'+t+'</b>'+(c?'<div class="cmt">'+esc(c)+'</div>':'')+'</div><span class="tag">'+(d?'✓ Sudah ambil'+tm:'Belum ambil')+'</span><button class="cm'+(c?' has':'')+'" aria-label="Komen dan sejarah">💬</button></div>';
+    h+='<div class="item'+(d?' done':'')+'" data-i="'+i+'"><div class="mn"><b>'+t+'</b>'+(c?'<div class="cmt">'+esc(c)+'</div>':'')+'</div><span class="tag">'+(d?t('taken')+tm:t('not_taken'))+'</span><button class="cm'+(c?' has':'')+'" aria-label="'+t('cm_aria')+'">💬</button></div>';
   });
-  if(rows.length>100)h+='<div class="empty">Menunjukkan 100 daripada '+rows.length+'. Taip lebih digit untuk menapis.</div>';
+  if(rows.length>100)h+='<div class="empty">'+t('showing100',rows.length)+'</div>';
   $('list').innerHTML=h;
 }
 
@@ -171,7 +286,7 @@ $('list').addEventListener('click',function(e){
   req.catch(function(er){
     if(!was&&er.status===409)return;
     if(was)done[n]={at:Date.now()};else delete done[n];
-    render();live('⚠️ Gagal simpan. Semak sambungan internet.');
+    render();liveT('err_save');
   });
 });
 $('q').addEventListener('input',render);
@@ -180,49 +295,56 @@ document.querySelectorAll('.tabs button').forEach(function(b){
   b.onclick=function(){filter=b.getAttribute('data-f');document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x===b)});render()}
 });
 
+$('d1').addEventListener('change',render);
+$('d2').addEventListener('change',render);
+$('dtoday').onclick=function(){var k=dkey(Date.now());setRange(k,k)};
+$('dyest').onclick=function(){var k=dkey(Date.now()-86400000);setRange(k,k)};
+$('dall').onclick=function(){setRange('','')};
+
 /* ---------- eksport Excel ---------- */
 $('xp').onclick=function(){
-  if(typeof XLSX==='undefined'){live('⚠️ Pustaka Excel gagal dimuatkan.');return}
+  if(typeof XLSX==='undefined'){liveT('xp_nolib');return}
   var list=[];
-  data.forEach(function(n){var d=done[n];if(d)list.push({n:n,at:d.at||0})});
-  if(!list.length){live('Tiada nombor “Sudah ambil” untuk dieksport.');return}
+  data.forEach(function(n){var d=done[n];if(d&&inRange(n))list.push({n:n,at:d.at||0})});
+  if(!list.length){liveT('xp_none');return}
   list.sort(function(a,b){return a.at-b.at});
-  var rows=[['No','Customer Return Order Number','Tarikh ambil','Masa ambil','Komen']];
+  var rows=[t('x_h').split('|')];
   list.forEach(function(x,i){
     var d=new Date(x.at);
     rows.push([i+1,x.n,p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear(),p2(d.getHours())+':'+p2(d.getMinutes()),notes[x.n]||'']);
   });
   var ws=XLSX.utils.aoa_to_sheet(rows);
   ws['!cols']=[{wch:6},{wch:30},{wch:14},{wch:12},{wch:45}];
-  var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sudah ambil');
+  var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,t('x_sheet'));
   var t=new Date();
-  XLSX.writeFile(wb,'Return-Sudah-Ambil-'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+'.xlsx');
+  var sfx=($('d1').value||$('d2').value)?('_'+($('d1').value||'mula')+'_hingga_'+($('d2').value||'kini')):'';
+  XLSX.writeFile(wb,'Return-Sudah-Ambil-'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+sfx+'.xlsx');
 };
 
 /* ---------- komen, sejarah, padam ---------- */
 function hl(r,withNum){
-  var a=r.action, t;
-  if(a==='ambil')t='Ditanda sudah ambil';
-  else if(a==='batal')t='Dibatalkan (belum ambil)';
-  else if(a==='komen')t=r.detail?'Komen: '+esc(r.detail):'Komen dipadam';
-  else if(a==='padam')t='Dipadam oleh admin';
-  else if(a==='muat naik')t='Senarai dimuat naik ('+esc(r.detail||'')+')';
-  else if(a==='reset')t='Status semua direset';
-  else t=esc(a);
-  return '<small>'+fmt(new Date(r.at).getTime())+'</small><br>'+(withNum&&r.num?'<b>'+esc(r.num)+'</b> · ':'')+t;
+  var a=r.action, t2;
+  if(a==='ambil')t2=t('h_taken');
+  else if(a==='batal')t2=t('h_untaken');
+  else if(a==='komen')t2=r.detail?t('h_comment')+esc(r.detail):t('h_comment_del');
+  else if(a==='padam')t2=t('h_deleted');
+  else if(a==='muat naik'){var m=/\d+/.exec(r.detail||'');t2=t('h_upload',m?t('n_numbers',m[0]):esc(r.detail||''))}
+  else if(a==='reset')t2=t('h_reset');
+  else t2=esc(a);
+  return '<small>'+fmt(new Date(r.at).getTime())+'</small><br>'+(withNum&&r.num?'<b>'+esc(r.num)+'</b> · ':'')+t2;
 }
 function loadHist(n){
   api('history?select=num,action,detail,at&num=eq.'+encodeURIComponent(n)+'&order=at.desc&limit=50').then(function(rows){
     if(cur!==n)return;
-    $('dh').innerHTML=rows&&rows.length?rows.map(function(r){return '<div>'+hl(r,false)+'</div>'}).join(''):'<div><small>Tiada sejarah lagi.</small></div>';
-  }).catch(function(){$('dh').innerHTML='<div><small>Gagal memuatkan sejarah.</small></div>'});
+    $('dh').innerHTML=rows&&rows.length?rows.map(function(r){return '<div>'+hl(r,false)+'</div>'}).join(''):'<div><small>'+t('no_hist')+'</small></div>';
+  }).catch(function(){$('dh').innerHTML='<div><small>'+t('hist_fail')+'</small></div>'});
 }
 function openDlg(n){
   cur=n; $('dn').textContent=n;
-  var d=done[n]; $('ds').textContent=d?'✓ Sudah ambil · '+fmt(d.at):'Belum ambil';
+  var d=done[n]; $('ds').textContent=d?t('ds_taken',fmt(d.at)):t('not_taken');
   $('dc').value=notes[n]||''; $('dmsg').textContent='';
   $('ddel').style.display=location.hash==='#admin'?'inline-block':'none';
-  $('dh').innerHTML='<div><small>Memuatkan…</small></div>';
+  $('dh').innerHTML='<div><small>'+t('loading')+'</small></div>';
   $('dlg').style.display='flex'; loadHist(n);
 }
 function closeDlg(){cur=null;$('dlg').style.display='none'}
@@ -230,30 +352,34 @@ $('dx').onclick=closeDlg;
 $('dlg').addEventListener('click',function(e){if(e.target===$('dlg'))closeDlg()});
 $('dsave').onclick=function(){
   var n=cur,c=$('dc').value.trim(); if(n==null)return;
-  if(c===(notes[n]||'')){$('dmsg').textContent='Tiada perubahan.';return}
-  $('dmsg').textContent='Menyimpan…';
+  if(c===(notes[n]||'')){$('dmsg').textContent=t('no_change');return}
+  $('dmsg').textContent=t('saving');
   api('notes',{method:'POST',body:JSON.stringify({num:n,comment:c,updated_at:new Date().toISOString()}),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}}).then(function(){
     if(c)notes[n]=c;else delete notes[n];
-    ls(NK,notes);render();$('dmsg').textContent='Komen disimpan.';loadHist(n);
+    ls(NK,notes);render();$('dmsg').textContent=t('saved');loadHist(n);
   }).catch(function(e){$('dmsg').textContent=errTxt(e)});
 };
 $('ddel').onclick=function(){
   var n=cur; if(n==null)return;
-  if(!confirm('Padam nombor '+n+' daripada senarai untuk SEMUA driver?'))return;
-  var pw=$('pw').value.trim()||prompt('Kata laluan admin:'); if(!pw)return;
-  $('dmsg').textContent='Memadam…';
+  if(!confirm(t('confirm_del',n)))return;
+  var pw=$('pw').value.trim()||prompt(t('prompt_pw')); if(!pw)return;
+  $('dmsg').textContent=t('deleting');
   rpc('delete_order',{p_pass:pw,p_num:n}).then(function(){
     data=data.filter(function(x){return x!==n});delete done[n];delete notes[n];
-    ls(LK,data);ls(DK,done);ls(NK,notes);closeDlg();render();say('Nombor '+n+' telah dipadam.');
+    ls(LK,data);ls(DK,done);ls(NK,notes);closeDlg();render();say(t('deleted',n));
   }).catch(function(e){$('dmsg').textContent=errTxt(e)});
 };
+function loadAllHist(){
+  var h=$('hist');
+  h.innerHTML='<div><small>'+t('loading')+'</small></div>';
+  api('history?select=num,action,detail,at&order=at.desc&limit=100').then(function(rows){
+    h.innerHTML=rows&&rows.length?rows.map(function(r){return '<div>'+hl(r,true)+'</div>'}).join(''):'<div><small>'+t('no_hist')+'</small></div>';
+  }).catch(function(e){h.innerHTML='<div><small>'+esc(errTxt(e))+'</small></div>'});
+}
 $('hbtn').onclick=function(){
   var h=$('hist');
-  if(h.getAttribute('data-open')==='1'){h.innerHTML='';h.setAttribute('data-open','0');$('hbtn').textContent='Lihat sejarah semua';return}
-  h.setAttribute('data-open','1');$('hbtn').textContent='Tutup sejarah';h.innerHTML='<div><small>Memuatkan…</small></div>';
-  api('history?select=num,action,detail,at&order=at.desc&limit=100').then(function(rows){
-    h.innerHTML=rows&&rows.length?rows.map(function(r){return '<div>'+hl(r,true)+'</div>'}).join(''):'<div><small>Tiada sejarah lagi.</small></div>';
-  }).catch(function(e){h.innerHTML='<div><small>'+esc(errTxt(e))+'</small></div>'});
+  if(h.getAttribute('data-open')==='1'){h.innerHTML='';h.setAttribute('data-open','0');$('hbtn').textContent=t('hist_all');return}
+  h.setAttribute('data-open','1');$('hbtn').textContent=t('hist_close');loadAllHist();
 };
 
 /* ---------- segerak ---------- */
@@ -274,17 +400,17 @@ async function syncAll(orders){
   try{
     if(orders)await syncOrders();
     await syncDone();
-    var d=new Date();live('🟢 Dalam talian · dikemas kini '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()));
-  }catch(e){live('⚠️ Tiada sambungan ('+String(e.message).slice(0,90)+'). Menunjukkan data terakhir tersimpan.')}
+    var d=new Date();liveT('online',p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()));
+  }catch(e){liveT('noconn',String(e.message).slice(0,90))}
   busy=false;
 }
 
 /* ---------- admin: muat naik ---------- */
-function pass(){var v=$('pw').value.trim();if(!v){say('Masukkan kata laluan admin.');return null}return v}
+function pass(){var v=$('pw').value.trim();if(!v){say(t('enter_pw'));return null}return v}
 $('file').addEventListener('change',function(ev){
   var f=ev.target.files[0]; ev.target.value=''; if(!f)return;
   var pw=pass(); if(!pw)return;
-  if(typeof XLSX==='undefined'){say('Pustaka Excel gagal dimuatkan. Semak internet.');return}
+  if(typeof XLSX==='undefined'){say(t('xlsx_nolib'));return}
   var r=new FileReader();
   r.onload=function(){
     var nums=[],found=false;
@@ -302,11 +428,11 @@ $('file').addEventListener('change',function(ev){
         var v=src.rows[i][src.col]; if(v===''||v==null)continue;
         var s=String(v).trim().replace(/^(\d+)\.0+$/,'$1'); if(s)nums.push(s);
       }
-    }catch(e){say('Gagal membaca fail. Guna .xlsx, .xls atau .csv.');return}
-    if(!nums.length){say('Tiada nombor ditemui dalam fail.');return}
-    say('Menghantar '+nums.length+' nombor…');
+    }catch(e){say(t('read_fail'));return}
+    if(!nums.length){say(t('no_nums'));return}
+    say(t('sending',nums.length));
     rpc('replace_orders',{p_pass:pw,p_nums:nums}).then(function(n){
-      say('Berjaya: '+n+' nombor dalam senarai'+(found?'.':' (tajuk tidak dikesan, guna lajur A).'));
+      say(t('ok_upload',n)+(found?'':t('no_header'))+t('dot'));
       syncAll(true);
     }).catch(function(e){say(errTxt(e))});
   };
@@ -314,15 +440,18 @@ $('file').addEventListener('change',function(ev){
 });
 $('reset').onclick=function(){
   var pw=pass(); if(!pw)return;
-  if(!confirm('Kosongkan semua status “Sudah ambil” untuk SEMUA driver?'))return;
-  rpc('reset_done',{p_pass:pw}).then(function(){say('Status telah direset.');syncAll(false)}).catch(function(e){say(errTxt(e))});
+  if(!confirm(t('confirm_reset')))return;
+  rpc('reset_done',{p_pass:pw}).then(function(){say(t('reset_ok'));syncAll(false)}).catch(function(e){say(errTxt(e))});
 };
 
 /* ---------- mula ---------- */
 (function(){
   if(location.hash==='#admin')$('adm').style.display='block';
   window.addEventListener('hashchange',function(){$('adm').style.display=location.hash==='#admin'?'block':'none'});
-  var c=ls(LK); if(c)data=c; var d0=ls(DK); if(d0)done=d0; var n0=ls(NK); if(n0)notes=n0; render();
+  var c=ls(LK); if(c)data=c; var d0=ls(DK); if(d0)done=d0; var n0=ls(NK); if(n0)notes=n0;
+  $('lang').value=lang;
+  $('lang').addEventListener('change',function(){lang=$('lang').value;ls('cro-lang',lang);applyLang()});
+  applyLang();
   syncAll(true);
   setInterval(function(){if(!document.hidden)syncAll(false)},6000);
   setInterval(function(){if(!document.hidden)syncAll(true)},90000);
