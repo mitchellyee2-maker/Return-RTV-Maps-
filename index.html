@@ -119,8 +119,8 @@ var SB_URL='https://rztkvbwmxqybcxkkgjte.supabase.co', SB_KEY='sb_publishable_0Q
 var LK='cro-orders-v3', DK='cro-done-v3', NK='cro-notes-v3', data=[], done={}, notes={}, filter='all', cur=null, $=function(i){return document.getElementById(i)};
 function ls(k,v){try{if(v===undefined){var s=localStorage.getItem(k);return s?JSON.parse(s):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function say(t){$('msg').textContent=t}
-function live(t){$('live').textContent=t}
+function say(x){$('msg').textContent=x}
+function live(x){$('live').textContent=x}
 function p2(v){return('0'+v).slice(-2)}
 function fmt(ms){var d=new Date(ms);return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' · '+p2(d.getHours())+':'+p2(d.getMinutes())}
 var ok=true;
@@ -266,10 +266,10 @@ function render(){
   if(!rows.length){$('list').innerHTML='<div class="empty">'+(q?t('no_match_q',esc(q)):t('no_match'))+'</div>';return}
   var h='';
   rows.slice(0,100).forEach(function(i){
-    var n=data[i], d=done[n], t=esc(n), c=notes[n];
-    if(q){var k=n.indexOf(q);t=esc(n.slice(0,k))+'<mark>'+esc(q)+'</mark>'+esc(n.slice(k+q.length))}
+    var n=data[i], d=done[n], num=esc(n), c=notes[n];
+    if(q){var k=n.indexOf(q);num=esc(n.slice(0,k))+'<mark>'+esc(q)+'</mark>'+esc(n.slice(k+q.length))}
     var tm=d&&d.at?'<small>'+fmt(d.at)+'</small>':'';
-    h+='<div class="item'+(d?' done':'')+'" data-i="'+i+'"><div class="mn"><b>'+t+'</b>'+(c?'<div class="cmt">'+esc(c)+'</div>':'')+'</div><span class="tag">'+(d?t('taken')+tm:t('not_taken'))+'</span><button class="cm'+(c?' has':'')+'" aria-label="'+t('cm_aria')+'">💬</button></div>';
+    h+='<div class="item'+(d?' done':'')+'" data-i="'+i+'"><div class="mn"><b>'+num+'</b>'+(c?'<div class="cmt">'+esc(c)+'</div>':'')+'</div><span class="tag">'+(d?t('taken')+tm:t('not_taken'))+'</span><button class="cm'+(c?' has':'')+'" aria-label="'+t('cm_aria')+'">💬</button></div>';
   });
   if(rows.length>100)h+='<div class="empty">'+t('showing100',rows.length)+'</div>';
   $('list').innerHTML=h;
@@ -316,9 +316,9 @@ $('xp').onclick=function(){
   var ws=XLSX.utils.aoa_to_sheet(rows);
   ws['!cols']=[{wch:6},{wch:30},{wch:14},{wch:12},{wch:45}];
   var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,t('x_sheet'));
-  var t=new Date();
+  var now=new Date();
   var sfx=($('d1').value||$('d2').value)?('_'+($('d1').value||'mula')+'_hingga_'+($('d2').value||'kini')):'';
-  XLSX.writeFile(wb,'Return-Sudah-Ambil-'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+sfx+'.xlsx');
+  XLSX.writeFile(wb,'Return-Sudah-Ambil-'+now.getFullYear()+p2(now.getMonth()+1)+p2(now.getDate())+sfx+'.xlsx');
 };
 
 /* ---------- komen, sejarah, padam ---------- */
